@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Random College Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #e0f2ff, #d1d5db);
+      padding: 1rem;
+    }
+
+    .app {
+      background: white;
+      border-radius: 1.5rem;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+      padding: 2rem;
+      max-width: 580px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .app h1 {
+      font-size: 1.7rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-bottom: 1.0rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.5rem;
+    }
+
+    #stateFilter {
+      padding: 0.4rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      font-size: 0.9rem;
+      background: #f9fafb;
+    }
+
+    #generateBtn {
+      padding: 0.8rem 1.9rem;
+      font-size: 1rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.4);
+    }
+
+    #generateBtn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(37, 99, 235, 0.45);
+      opacity: 0.97;
+    }
+
+    #generateBtn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: 0 6px 12px rgba(37, 99, 235, 0.4);
+    }
+
+    #generateBtn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .spinner {
+      margin: 0.75rem auto 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 3px solid #d1d5db;
+      border-top-color: #2563eb;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .card {
+      margin-top: 1.0rem;
+      border-radius: 1.25rem;
+      border: 1px solid #e5e7eb;
+      overflow: hidden;
+      background: #f9fafb;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      display: block;
+      background: #e5e7eb;
+    }
+
+    .card-body {
+      padding: 1rem 1.25rem 1.3rem;
+      text-align: left;
+    }
+
+    .college-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+      text-decoration: none;
+      color: #111827;
+    }
+
+    .college-name:hover {
+      text-decoration: underline;
+    }
+
+    .college-location {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-bottom: 0.8rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem 1.2rem;
+      font-size: 0.9rem;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: #6b7280;
+    }
+
+    .stat-value {
+      font-weight: 600;
+    }
+
+    .footnote {
+      margin-top: 0.6rem;
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+
+    .error {
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      color: #b91c1c;
+      min-height: 1.1em;
+    }
+
+    .map-wrapper {
+      overflow: hidden;
+      border-radius: 0.75rem;
+    }
+
+    .reddit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
+    .reddit-post {
+      display: block;
+      text-decoration: none;
+      padding: 0.4rem 0.5rem;
+      border-radius: 0.55rem;
+      background: #e5e7eb;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .reddit-post:hover {
+      background: #d1d5db;
+      transform: translateY(-1px);
+    }
+
+    .reddit-title-text {
+      font-size: 0.85rem;
+      color: #111827;
+      margin-bottom: 0.1rem;
+    }
+
+    .reddit-meta {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+
+    @media (max-width: 580px) {
+      .app {
+        padding: 1.5rem;
+      }
+      .card img {
+        height: 160px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>College Generator</h1>
+    <p class="subtitle">
+      Generate a real U.S. college with stats, median earnings, Pell share, map, and Reddit mentions.
+    </p>
+
+    <div class="controls">
+      <select id="stateFilter">
+        <option value="">Any state</option>
+        <option value="AL">Alabama</option>
+        <option value="AK">Alaska</option>
+        <option value="AZ">Arizona</option>
+        <option value="AR">Arkansas</option>
+        <option value="CA">California</option>
+        <option value="CO">Colorado</option>
+        <option value="CT">Connecticut</option>
+        <option value="DE">Delaware</option>
+        <option value="DC">District of Columbia</option>
+        <option value="FL">Florida</option>
+        <option value="GA">Georgia</option>
+        <option value="HI">Hawaii</option>
+        <option value="ID">Idaho</option>
+        <option value="IL">Illinois</option>
+        <option value="IN">Indiana</option>
+        <option value="IA">Iowa</option>
+        <option value="KS">Kansas</option>
+        <option value="KY">Kentucky</option>
+        <option value="LA">Louisiana</option>
+        <option value="ME">Maine</option>
+        <option value="MD">Maryland</option>
+        <option value="MA">Massachusetts</option>
+        <option value="MI">Michigan</option>
+        <option value="MN">Minnesota</option>
+        <option value="MS">Mississippi</option>
+        <option value="MO">Missouri</option>
+        <option value="MT">Montana</option>
+        <option value="NE">Nebraska</option>
+        <option value="NV">Nevada</option>
+        <option value="NH">New Hampshire</option>
+        <option value="NJ">New Jersey</option>
+        <option value="NM">New Mexico</option>
+        <option value="NY">New York</option>
+        <option value="NC">North Carolina</option>
+        <option value="ND">North Dakota</option>
+        <option value="OH">Ohio</option>
+        <option value="OK">Oklahoma</option>
+        <option value="OR">Oregon</option>
+        <option value="PA">Pennsylvania</option>
+        <option value="RI">Rhode Island</option>
+        <option value="SC">South Carolina</option>
+        <option value="SD">South Dakota</option>
+        <option value="TN">Tennessee</option>
+        <option value="TX">Texas</option>
+        <option value="UT">Utah</option>
+        <option value="VT">Vermont</option>
+        <option value="VA">Virginia</option>
+        <option value="WA">Washington</option>
+        <option value="WV">West Virginia</option>
+        <option value="WI">Wisconsin</option>
+        <option value="WY">Wyoming</option>
+      </select>
+
+      <button id="generateBtn">Generate</button>
+    </div>
+
+    <div id="spinner" class="spinner"></div>
+    <div id="error" class="error"></div>
+
+    <!-- Main college stats card -->
+    <div id="collegeCard" class="card">
+      <img id="collegeImage" src="" alt="College campus" />
+      <div class="card-body">
+        <a href="#" target="_blank" id="collegeLink" class="college-name"></a>
+        <div class="college-location" id="collegeLocation"></div>
+
+        <div class="stats-grid">
+          <div>
+            <div class="stat-label">Student population</div>
+            <div class="stat-value" id="studentSize">–</div>
+          </div>
+          <div>
+            <div class="stat-label">Admission rate</div>
+            <div class="stat-value" id="admitRate">–</div>
+          </div>
+          <div>
+            <div class="stat-label">In-state tuition</div>
+            <div class="stat-value" id="tuitionIn">–</div>
+          </div>
+          <div>
+            <div class="stat-label">Out-of-state tuition</div>
+            <div class="stat-value" id="tuitionOut">–</div>
+          </div>
+          <div>
+            <div class="stat-label">Median earnings (institution)</div>
+            <div class="stat-value" id="medianEarnings">–</div>
+          </div>
+          <div>
+            <div class="stat-label">% of students receiving Pell Grants</div>
+            <div class="stat-value" id="pellShare">–</div>
+          </div>
+        </div>
+
+        <div class="footnote">
+          * Earnings and Pell metrics are based on federal-aid recipients; not all schools report every metric.
+        </div>
+      </div>
+    </div>
+
+    <!-- Map card -->
+    <div id="mapCard" class="card">
+      <div class="card-body">
+        <div class="stat-label" style="font-size:0.8rem;margin-bottom:0.4rem;">
+          Location on Google Maps
+        </div>
+        <div class="map-wrapper">
+          <iframe
+            id="mapFrame"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            style="border:0; width:100%; height:220px; border-radius:0.75rem;"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reddit posts card -->
+    <div id="redditCard" class="card">
+      <div class="card-body">
+        <div class="stat-label" style="font-size:0.8rem;margin-bottom:0.4rem;">
+          Reddit mentions (recent posts)
+        </div>
+        <div id="redditList" class="reddit-list">
+          <!-- Posts injected here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    console.log("Script loaded");
+
+    // 🔑 Replace this with your real API key (keep the quotes)
+    const API_KEY = "chYsWVBWDBdNk2e0cdWgZaBOQM8I1Ht0cKndYSTb";
+
+    const btn = document.getElementById("generateBtn");
+    const card = document.getElementById("collegeCard");
+    const errorBox = document.getElementById("error");
+    const spinner = document.getElementById("spinner");
+    const stateFilter = document.getElementById("stateFilter");
+
+    const linkEl = document.getElementById("collegeLink");
+    const locEl = document.getElementById("collegeLocation");
+    const imgEl = document.getElementById("collegeImage");
+    const sizeEl = document.getElementById("studentSize");
+    const admitEl = document.getElementById("admitRate");
+    const tuitionInEl = document.getElementById("tuitionIn");
+    const tuitionOutEl = document.getElementById("tuitionOut");
+    const medianEarningsEl = document.getElementById("medianEarnings");
+    const pellShareEl = document.getElementById("pellShare");
+
+    const mapCard = document.getElementById("mapCard");
+    const mapFrame = document.getElementById("mapFrame");
+
+    const redditCard = document.getElementById("redditCard");
+    const redditList = document.getElementById("redditList");
+
+    // Generic campus fallback image
+    function getStockCampusImageUrl() {
+      return "https://source.unsplash.com/featured/800x400?college,university,campus";
+    }
+
+    // Hit Wikipedia summary API to get a thumbnail image
+    async function fetchCollegeImage(collegeName) {
+      const tryTitles = [
+        collegeName,
+        collegeName + " (university)",
+        collegeName + " campus"
+      ];
+
+      for (const title of tryTitles) {
+        const encoded = encodeURIComponent(title);
+        const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encoded}`;
+
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+
+          const data = await res.json();
+          if (data && data.thumbnail && data.thumbnail.source) {
+            console.log("Using Wikipedia image for:", title, data.thumbnail.source);
+            return data.thumbnail.source;
+          }
+        } catch (err) {
+          console.warn("Wikipedia lookup failed for", title, err);
+        }
+      }
+
+      console.log("No Wikipedia image found; using generic image");
+      return getStockCampusImageUrl();
+    }
+
+    // Try to find any Pell-related percentage field in the college object
+    function findPellShare(college) {
+      const keys = Object.keys(college);
+      const pellKeys = keys.filter(k =>
+        k.toLowerCase().includes("pell") &&
+        (k.toLowerCase().includes("share") ||
+         k.toLowerCase().includes("rate") ||
+         k.toLowerCase().includes("pct") ||
+         k.toLowerCase().includes("percent"))
+      );
+      console.log("Pell-like keys:", pellKeys);
+
+      for (const key of pellKeys) {
+        const raw = college[key];
+        if (raw === null || raw === undefined) continue;
+        const num = Number(raw);
+        if (!isNaN(num) && num >= 0 && num <= 1.5) { // should be 0–1
+          return { key, value: num };
+        }
+      }
+      return null;
+    }
+
+    // Try to find an institution-level median earnings field
+    function findMedianEarnings(college) {
+      const keys = Object.keys(college);
+      const earnKeys = keys.filter(k => {
+        const lower = k.toLowerCase();
+        return lower.includes("earn") && (lower.includes("median") || lower.includes("mdn"));
+      });
+      console.log("Earnings-like keys:", earnKeys);
+
+      let bestKey = null;
+      let bestVal = null;
+
+      for (const key of earnKeys) {
+        const raw = college[key];
+        if (raw === null || raw === undefined) continue;
+        const num = Number(raw);
+        if (isNaN(num) || num <= 0) continue;
+        if (bestVal === null || num > bestVal) {
+          bestVal = num;
+          bestKey = key;
+        }
+      }
+
+      return bestKey ? { key: bestKey, value: bestVal } : null;
+    }
+
+    // Load recent Reddit posts mentioning this college
+    async function loadRedditPosts(collegeName, state) {
+      redditList.innerHTML = "";
+      redditCard.classList.remove("visible");
+
+      const query = `"${collegeName}" ${state || ""} college`;
+      const url = `https://www.reddit.com/search.json?q=${encodeURIComponent(query)}&limit=5&sort=relevance&t=year`;
+      console.log("Reddit URL:", url);
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) {
+          throw new Error("Reddit error " + res.status);
+        }
+        const data = await res.json();
+        const children = (data.data && data.data.children) || [];
+
+        const posts = children
+          .map(c => c.data)
+          .filter(p => !p.over_18 && typeof p.title === "string");
+
+        if (!posts.length) {
+          redditList.textContent = "No recent Reddit posts found for this college.";
+          redditCard.classList.add("visible");
+          return;
+        }
+
+        posts.slice(0, 3).forEach(post => {
+          const a = document.createElement("a");
+          a.href = "https://www.reddit.com" + post.permalink;
+          a.target = "_blank";
+          a.className = "reddit-post";
+
+          a.innerHTML = `
+            <div class="reddit-title-text">${post.title}</div>
+            <div class="reddit-meta">r/${post.subreddit} • ${post.score} points</div>
+          `;
+          redditList.appendChild(a);
+        });
+
+        redditCard.classList.add("visible");
+      } catch (err) {
+        console.warn("Reddit fetch failed:", err);
+        redditList.textContent = "Couldn’t load Reddit posts right now.";
+        redditCard.classList.add("visible");
+      }
+    }
+
+    async function generateCollege() {
+      console.log("Generate button clicked");
+      errorBox.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Loading...";
+      spinner.style.display = "block";
+
+      try {
+        // Ask for "latest" object so we definitely get earnings & Pell-related fields
+        const fields = [
+          "id",
+          "school.name",
+          "school.city",
+          "school.state",
+          "school.school_url",
+          "latest"
+        ].join(",");
+
+        const params = new URLSearchParams({
+          api_key: API_KEY,
+          "school.operating": "1",
+          "school.degrees_awarded.predominant": "2,3", // associate / bachelor
+          "latest.student.size__range": "2000..",      // 2000+ students
+          "per_page": "50",
+          "fields": fields
+        });
+
+        const stateVal = stateFilter.value.trim();
+        if (stateVal !== "") {
+          params.set("school.state", stateVal);
+        }
+
+        const url = "https://api.data.gov/ed/collegescorecard/v1/schools.json?" + params.toString();
+        console.log("Request URL:", url);
+
+        const res = await fetch(url);
+        console.log("Response status:", res.status);
+
+        if (!res.ok) {
+          const text = await res.text();
+          console.error("Error body:", text);
+          throw new Error("API error " + res.status + ": " + text);
+        }
+
+        const data = await res.json();
+        console.log("API data:", data);
+
+        const results = data.results || [];
+        if (!results.length) {
+          throw new Error("No colleges returned for that filter. Try removing the state filter or changing it.");
+        }
+
+        // Pick a random college from the results
+        const college = results[Math.floor(Math.random() * results.length)];
+        console.log("Chosen college:", college);
+
+        const name = college["school.name"];
+        const city = college["school.city"];
+        const state = college["school.state"];
+        const website = college["school.school_url"];
+
+        const size = college["latest.student.size"];
+        const admitRate = college["latest.admissions.admission_rate.overall"];
+        const tuitionIn = college["latest.cost.tuition.in_state"];
+        const tuitionOut = college["latest.cost.tuition.out_of_state"];
+
+        // Pell & median earnings detection
+        const pellInfo = findPellShare(college);
+        const earnInfo = findMedianEarnings(college);
+
+        let pellText = "N/A";
+        if (pellInfo) {
+          pellText = (pellInfo.value * 100).toFixed(1) + "%";
+          console.log("Using Pell field:", pellInfo.key, "value:", pellInfo.value);
+        } else {
+          console.log("No Pell share field found on this record.");
+        }
+
+        let earningsText = "N/A";
+        if (earnInfo) {
+          earningsText = "$" + earnInfo.value.toLocaleString("en-US");
+          console.log("Using earnings field:", earnInfo.key, "value:", earnInfo.value);
+        } else {
+          console.log("No median earnings field found on this record.");
+        }
+
+        // Get image from Wikipedia or fallback
+        const imageUrl = await fetchCollegeImage(name);
+
+        // Populate UI: name + website link
+        linkEl.textContent = name || "Unknown college";
+        if (website) {
+          linkEl.href = website.startsWith("http") ? website : "https://" + website;
+        } else {
+          linkEl.removeAttribute("href");
+        }
+
+        locEl.textContent = (city && state) ? `${city}, ${state}` : "Location unavailable";
+
+        imgEl.src = imageUrl;
+
+        sizeEl.textContent =
+          typeof size === "number" ? size.toLocaleString("en-US") : "N/A";
+
+        admitEl.textContent =
+          typeof admitRate === "number" ? (admitRate * 100).toFixed(1) + "%" : "N/A";
+
+        tuitionInEl.textContent =
+          typeof tuitionIn === "number" ? "$" + tuitionIn.toLocaleString("en-US") : "N/A";
+
+        tuitionOutEl.textContent =
+          typeof tuitionOut === "number" ? "$" + tuitionOut.toLocaleString("en-US") : "N/A";
+
+        medianEarningsEl.textContent = earningsText;
+        pellShareEl.textContent = pellText;
+
+        // Map
+        const mapQuery = encodeURIComponent(
+          [name, city, state].filter(Boolean).join(" ")
+        );
+        mapFrame.src = `https://www.google.com/maps?q=${mapQuery}&output=embed`;
+        mapCard.classList.add("visible");
+
+        // Reddit posts (don't crash UI if it fails)
+        try {
+          await loadRedditPosts(name, state);
+        } catch (e) {
+          console.warn("Error loading Reddit posts:", e);
+        }
+
+        // Show main card
+        card.classList.add("visible");
+      } catch (err) {
+        console.error(err);
+        errorBox.textContent = err.message;
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate";
+        spinner.style.display = "none";
+      }
+    }
+
+    btn.addEventListener("click", generateCollege);
+  </script>
+</body>
+</html>
+
+
+
+
+
